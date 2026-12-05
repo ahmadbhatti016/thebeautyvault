@@ -6,7 +6,7 @@ const LOCAL_KEY = 'tbv-demo-store'
 
 export const fallbackSeed = {
   settings: {
-    whatsapp: '923001234567',
+    whatsapp: '923128681028',
     currency: 'Rs.',
     announcement: 'Free delivery on orders over Rs. 5,000 ✦ Cash on Delivery available',
     heroTitle: 'Unlock your beauty.',
