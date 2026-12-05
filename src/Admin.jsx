@@ -109,14 +109,65 @@ export default function Admin({ store, setStore, demo, navigate }) {
 
   // ---------- Product helpers ----------
   const startNew = () =>
-    setDraft({ ...emptyProduct, id: null, categoryId: store.categories[0]?.id || '' })
-  const startEdit = (p) =>
+    setDraft({
+      ...emptyProduct,
+      id: null,
+      categoryId: store.categories[0]?.id || '',
+      discountOn: false,
+      discountPercent: '',
+    })
+  const startEdit = (p) => {
+    const price = Number(p.price) || 0
+    const sale = p.salePrice != null && p.salePrice !== '' ? Number(p.salePrice) : null
+    const onDiscount = sale != null && sale < price
+    const pct =
+      onDiscount && price > 0 ? Math.round(((price - sale) / price) * 100) : ''
     setDraft({
       ...p,
-      salePrice: p.salePrice ?? '',
+      salePrice: onDiscount ? String(sale) : '',
       price: String(p.price),
+      discountOn: onDiscount,
+      discountPercent: pct === '' ? '' : String(pct),
       colors: Array.isArray(p.colors) ? p.colors.map((c) => ({ ...c })) : [],
     })
+  }
+
+  const setPrice = (value) => {
+    const next = { ...draft, price: value }
+    const price = Number(value) || 0
+    if (draft.discountOn && draft.discountPercent !== '') {
+      const pct = Math.min(100, Math.max(0, Number(draft.discountPercent) || 0))
+      next.salePrice = String(Math.round(price * (1 - pct / 100)))
+    }
+    setDraft(next)
+  }
+
+  const setDiscountPercent = (value) => {
+    const price = Number(draft.price) || 0
+    const pct = value === '' ? '' : Math.min(100, Math.max(0, Number(value) || 0))
+    setDraft({
+      ...draft,
+      discountOn: true,
+      discountPercent: value === '' ? '' : String(pct),
+      salePrice:
+        value === '' || price <= 0 ? '' : String(Math.round(price * (1 - Number(pct) / 100))),
+    })
+  }
+
+  const setSalePrice = (value) => {
+    const price = Number(draft.price) || 0
+    const sale = value === '' ? null : Number(value)
+    const pct =
+      sale != null && price > 0 && sale < price
+        ? Math.round(((price - sale) / price) * 100)
+        : ''
+    setDraft({
+      ...draft,
+      discountOn: value !== '',
+      salePrice: value,
+      discountPercent: pct === '' ? '' : String(pct),
+    })
+  }
 
   const saveDraft = async (e) => {
     e.preventDefault()
@@ -125,7 +176,10 @@ export default function Admin({ store, setStore, demo, navigate }) {
       name: draft.name.trim(),
       categoryId: draft.categoryId,
       price: Number(draft.price) || 0,
-      salePrice: draft.salePrice === '' ? null : Number(draft.salePrice),
+      salePrice:
+        draft.discountOn && draft.salePrice !== '' && Number(draft.salePrice) < Number(draft.price)
+          ? Number(draft.salePrice)
+          : null,
       description: draft.description.trim(),
       image: draft.image,
       featured: !!draft.featured,
@@ -262,18 +316,69 @@ export default function Admin({ store, setStore, demo, navigate }) {
                     type="number"
                     min="0"
                     value={draft.price}
-                    onChange={(e) => setDraft({ ...draft, price: e.target.value })}
+                    onChange={(e) => setPrice(e.target.value)}
                   />
                 </label>
-                <label>
-                  Sale price (optional)
+              </div>
+
+              <div className="discount-box">
+                <label className="check">
                   <input
-                    type="number"
-                    min="0"
-                    value={draft.salePrice}
-                    onChange={(e) => setDraft({ ...draft, salePrice: e.target.value })}
+                    type="checkbox"
+                    checked={!!draft.discountOn}
+                    onChange={(e) => {
+                      if (!e.target.checked) {
+                        setDraft({
+                          ...draft,
+                          discountOn: false,
+                          discountPercent: '',
+                          salePrice: '',
+                        })
+                      } else {
+                        setDraft({ ...draft, discountOn: true })
+                      }
+                    }}
                   />
+                  Discount / Sale
                 </label>
+                {draft.discountOn && (
+                  <div className="form-row">
+                    <label>
+                      Discount %
+                      <input
+                        type="number"
+                        min="1"
+                        max="99"
+                        placeholder="e.g. 20"
+                        value={draft.discountPercent}
+                        onChange={(e) => setDiscountPercent(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      Sale price (Rs.)
+                      <input
+                        type="number"
+                        min="0"
+                        placeholder="Final price"
+                        value={draft.salePrice}
+                        onChange={(e) => setSalePrice(e.target.value)}
+                      />
+                    </label>
+                    {draft.price && draft.salePrice && Number(draft.salePrice) < Number(draft.price) && (
+                      <p className="discount-preview">
+                        Customer pays Rs. {Number(draft.salePrice).toLocaleString()}{' '}
+                        <span>
+                          (−{Math.round(
+                            ((Number(draft.price) - Number(draft.salePrice)) /
+                              Number(draft.price)) *
+                              100
+                          )}
+                          %)
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
               <label>
                 Description
@@ -408,7 +513,9 @@ export default function Admin({ store, setStore, demo, navigate }) {
                   <strong>{p.name}</strong>
                   <span>
                     {catName(p.categoryId)} · Rs. {p.price.toLocaleString()}
-                    {p.salePrice ? ` → Rs. ${p.salePrice.toLocaleString()}` : ''}
+                    {p.salePrice && p.salePrice < p.price
+                      ? ` → Rs. ${p.salePrice.toLocaleString()} (−${Math.round(((p.price - p.salePrice) / p.price) * 100)}%)`
+                      : ''}
                     {p.featured ? ' · ★ featured' : ''}
                     {!p.inStock ? ' · out of stock' : ''}
                     {p.colors?.length ? ` · ${p.colors.length} colors` : ''}

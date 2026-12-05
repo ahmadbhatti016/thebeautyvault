@@ -317,6 +317,9 @@ export default function Storefront({ store, navigate }) {
 
 function ProductCard({ p, settings, catName, addToCart }) {
   const onSale = p.salePrice && p.salePrice < p.price
+  const discountPct = onSale
+    ? Math.round(((p.price - p.salePrice) / p.price) * 100)
+    : 0
   const colors = Array.isArray(p.colors) ? p.colors : []
   const hasColors = colors.length > 0
   const [colorId, setColorId] = useState(hasColors ? colors[0].id : null)
@@ -342,7 +345,7 @@ function ProductCard({ p, settings, catName, addToCart }) {
     <article className={p.inStock ? 'card' : 'card out'}>
       <div className="card-img">
         <img src={p.image} alt={p.name} loading="lazy" />
-        {onSale && <span className="badge-sale">Sale</span>}
+        {onSale && <span className="badge-sale">−{discountPct}%</span>}
         {!p.inStock && <span className="badge-out">Out of stock</span>}
       </div>
       <div className="card-body">
@@ -352,6 +355,7 @@ function ProductCard({ p, settings, catName, addToCart }) {
         <div className="card-price">
           {onSale && <s>{formatPrice(settings.currency, p.price)}</s>}
           <strong>{formatPrice(settings.currency, onSale ? p.salePrice : p.price)}</strong>
+          {onSale && <span className="save-tag">Save {discountPct}%</span>}
         </div>
 
         {hasColors && (
