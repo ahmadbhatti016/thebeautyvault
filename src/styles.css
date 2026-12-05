@@ -856,6 +856,111 @@ a { color: inherit; }
   border-radius: 10px;
   border: 1px solid rgba(169, 58, 96, 0.2);
 }
+
+.images-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(169, 58, 96, 0.12);
+  border-radius: 14px;
+}
+.image-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.image-thumb {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(169, 58, 96, 0.15);
+}
+.image-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.image-thumb .main-tag {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+.image-thumb-actions {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: flex;
+  gap: 2px;
+}
+.image-thumb-actions button {
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  cursor: pointer;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.img-placeholder {
+  width: 100%;
+  height: 100%;
+  background: var(--blush);
+}
+.img-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.img-dots .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.55);
+  cursor: pointer;
+  padding: 0;
+}
+.img-dots .dot.active { background: #fff; transform: scale(1.2); }
+.card-thumbs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px 0;
+}
+.card-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  padding: 0;
+  cursor: pointer;
+  background: var(--blush);
+}
+.card-thumb.active { border-color: var(--rose-deep); }
+.card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
 .admin-form.inline {
   flex-direction: row;
   align-items: center;

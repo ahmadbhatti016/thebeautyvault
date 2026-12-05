@@ -28,6 +28,11 @@ const seedData = {
       description: 'Long-wear velvet matte finish — pick your shade.',
       image:
         'https://images.unsplash.com/photo-1586495777744-4413f21062fa?w=700&q=80',
+      images: [
+        'https://images.unsplash.com/photo-1586495777744-4413f21062fa?w=700&q=80',
+        'https://images.unsplash.com/photo-1631214499012-6307b63ea4bc?w=700&q=80',
+        'https://images.unsplash.com/photo-1591360236480-4ed5c2a9b7f0?w=700&q=80',
+      ],
       featured: true,
       inStock: true,
       colors: [
@@ -46,6 +51,10 @@ const seedData = {
       description: 'Lightweight, buildable coverage with a natural silk-glow finish.',
       image:
         'https://images.unsplash.com/photo-1631730486572-226d1f595b68?w=700&q=80',
+      images: [
+        'https://images.unsplash.com/photo-1631730486572-226d1f595b68?w=700&q=80',
+        'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=700&q=80',
+      ],
       featured: true,
       inStock: true,
       colors: [

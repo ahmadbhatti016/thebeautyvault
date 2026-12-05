@@ -15,6 +15,11 @@ function cartKey(id, colorId) {
   return `${id}__${colorId || 'default'}`
 }
 
+function productImages(p) {
+  if (Array.isArray(p?.images) && p.images.length) return p.images.filter(Boolean).slice(0, 5)
+  return p?.image ? [p.image] : []
+}
+
 export default function Storefront({ store, navigate }) {
   const { settings, categories, products } = store
   const [activeCat, setActiveCat] = useState('all')
@@ -272,7 +277,7 @@ export default function Storefront({ store, navigate }) {
                   const key = cartKey(ci.id, ci.colorId)
                   return (
                     <div className="drawer-item" key={key}>
-                      <img src={ci.product.image} alt={ci.product.name} />
+                      <img src={productImages(ci.product)[0] || ''} alt={ci.product.name} />
                       <div className="drawer-item-info">
                         <strong>{ci.product.name}</strong>
                         {ci.colorName && (
@@ -320,12 +325,15 @@ function ProductCard({ p, settings, catName, addToCart }) {
   const discountPct = onSale
     ? Math.round(((p.price - p.salePrice) / p.price) * 100)
     : 0
+  const imgs = productImages(p)
   const colors = Array.isArray(p.colors) ? p.colors : []
   const hasColors = colors.length > 0
+  const [imgIndex, setImgIndex] = useState(0)
   const [colorId, setColorId] = useState(hasColors ? colors[0].id : null)
   const [qty, setQty] = useState(1)
 
   const selected = colors.find((c) => c.id === colorId) || colors[0] || null
+  const activeImg = imgs[Math.min(imgIndex, Math.max(imgs.length - 1, 0))] || ''
 
   const orderLink = () => {
     const shade = selected ? `\nShade: ${selected.name}` : ''
@@ -344,10 +352,41 @@ function ProductCard({ p, settings, catName, addToCart }) {
   return (
     <article className={p.inStock ? 'card' : 'card out'}>
       <div className="card-img">
-        <img src={p.image} alt={p.name} loading="lazy" />
+        {activeImg ? (
+          <img src={activeImg} alt={p.name} loading="lazy" />
+        ) : (
+          <div className="img-placeholder" />
+        )}
         {onSale && <span className="badge-sale">−{discountPct}%</span>}
         {!p.inStock && <span className="badge-out">Out of stock</span>}
+        {imgs.length > 1 && (
+          <div className="img-dots">
+            {imgs.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                className={i === imgIndex ? 'dot active' : 'dot'}
+                aria-label={`Image ${i + 1}`}
+                onClick={() => setImgIndex(i)}
+              />
+            ))}
+          </div>
+        )}
       </div>
+      {imgs.length > 1 && (
+        <div className="card-thumbs">
+          {imgs.map((src, i) => (
+            <button
+              key={i}
+              type="button"
+              className={i === imgIndex ? 'card-thumb active' : 'card-thumb'}
+              onClick={() => setImgIndex(i)}
+            >
+              <img src={src} alt="" />
+            </button>
+          ))}
+        </div>
+      )}
       <div className="card-body">
         <span className="card-cat">{catName(p.categoryId)}</span>
         <h3>{p.name}</h3>

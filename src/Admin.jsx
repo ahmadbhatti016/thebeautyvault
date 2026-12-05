@@ -29,13 +29,23 @@ function fileToDataUrl(file, maxSize = 800) {
   })
 }
 
+const MAX_IMAGES = 5
+
+function normalizeImages(p) {
+  if (Array.isArray(p?.images) && p.images.length) {
+    return p.images.filter(Boolean).slice(0, MAX_IMAGES)
+  }
+  if (p?.image) return [p.image]
+  return []
+}
+
 const emptyProduct = {
   name: '',
   categoryId: '',
   price: '',
   salePrice: '',
   description: '',
-  image: '',
+  images: [],
   featured: false,
   inStock: true,
   colors: [],
@@ -128,6 +138,7 @@ export default function Admin({ store, setStore, demo, navigate }) {
       price: String(p.price),
       discountOn: onDiscount,
       discountPercent: pct === '' ? '' : String(pct),
+      images: normalizeImages(p),
       colors: Array.isArray(p.colors) ? p.colors.map((c) => ({ ...c })) : [],
     })
   }
@@ -181,7 +192,8 @@ export default function Admin({ store, setStore, demo, navigate }) {
           ? Number(draft.salePrice)
           : null,
       description: draft.description.trim(),
-      image: draft.image,
+      images: (draft.images || []).filter(Boolean).slice(0, MAX_IMAGES),
+      image: (draft.images || []).filter(Boolean)[0] || '',
       featured: !!draft.featured,
       inStock: !!draft.inStock,
       colors: (draft.colors || [])
@@ -388,33 +400,118 @@ export default function Admin({ store, setStore, demo, navigate }) {
                   onChange={(e) => setDraft({ ...draft, description: e.target.value })}
                 />
               </label>
-              <label>
-                Image URL
-                <input
-                  value={draft.image.startsWith('data:') ? '(uploaded image)' : draft.image}
-                  onChange={(e) => setDraft({ ...draft, image: e.target.value })}
-                  placeholder="https://… or upload below"
-                />
-              </label>
-              <div className="form-row">
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  onClick={() => fileRef.current?.click()}
-                >
-                  Upload image
-                </button>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  hidden
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0]
-                    if (f) setDraft({ ...draft, image: await fileToDataUrl(f) })
-                  }}
-                />
-                {draft.image && <img className="form-thumb" src={draft.image} alt="" />}
+              <div className="images-editor">
+                <div className="colors-editor-head">
+                  <strong>Product images</strong>
+                  <span className="hint">
+                    {(draft.images || []).length}/{MAX_IMAGES} — first image is the main photo
+                  </span>
+                </div>
+                <div className="form-row">
+                  <input
+                    type="url"
+                    placeholder="Paste image URL and press Add"
+                    id="img-url-input"
+                    onKeyDown={async (e) => {
+                      if (e.key !== 'Enter') return
+                      e.preventDefault()
+                      const url = e.target.value.trim()
+                      if (!url) return
+                      const images = draft.images || []
+                      if (images.length >= MAX_IMAGES) {
+                        alert(`Max ${MAX_IMAGES} images per product`)
+                        return
+                      }
+                      setDraft({ ...draft, images: [...images, url] })
+                      e.target.value = ''
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() => {
+                      const input = document.getElementById('img-url-input')
+                      const url = input?.value?.trim()
+                      if (!url) return
+                      const images = draft.images || []
+                      if (images.length >= MAX_IMAGES) {
+                        alert(`Max ${MAX_IMAGES} images per product`)
+                        return
+                      }
+                      setDraft({ ...draft, images: [...images, url] })
+                      input.value = ''
+                    }}
+                  >
+                    Add URL
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    disabled={(draft.images || []).length >= MAX_IMAGES}
+                    onClick={() => fileRef.current?.click()}
+                  >
+                    Upload
+                  </button>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    hidden
+                    onChange={async (e) => {
+                      const files = [...(e.target.files || [])]
+                      e.target.value = ''
+                      if (!files.length) return
+                      const images = [...(draft.images || [])]
+                      const room = MAX_IMAGES - images.length
+                      if (room <= 0) {
+                        alert(`Max ${MAX_IMAGES} images per product`)
+                        return
+                      }
+                      const picked = files.slice(0, room)
+                      const urls = await Promise.all(picked.map((f) => fileToDataUrl(f)))
+                      setDraft({ ...draft, images: [...images, ...urls] })
+                    }}
+                  />
+                </div>
+                {(draft.images || []).length > 0 && (
+                  <div className="image-thumbs">
+                    {draft.images.map((src, i) => (
+                      <div className="image-thumb" key={i}>
+                        <img src={src} alt="" />
+                        {i === 0 && <span className="main-tag">Main</span>}
+                        <div className="image-thumb-actions">
+                          {i > 0 && (
+                            <button
+                              type="button"
+                              title="Make main"
+                              onClick={() => {
+                                const images = [...draft.images]
+                                const [item] = images.splice(i, 1)
+                                images.unshift(item)
+                                setDraft({ ...draft, images })
+                              }}
+                            >
+                              ★
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            title="Remove"
+                            onClick={() =>
+                              setDraft({
+                                ...draft,
+                                images: draft.images.filter((_, j) => j !== i),
+                              })
+                            }
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="form-row checks">
                 <label className="check">
@@ -508,7 +605,7 @@ export default function Admin({ store, setStore, demo, navigate }) {
           <div className="admin-list">
             {store.products.map((p) => (
               <div className="admin-row" key={p.id}>
-                <img src={p.image} alt="" />
+                <img src={normalizeImages(p)[0] || ''} alt="" />
                 <div className="admin-row-info">
                   <strong>{p.name}</strong>
                   <span>
