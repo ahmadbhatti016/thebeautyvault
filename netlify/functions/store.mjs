@@ -25,11 +25,17 @@ const seedData = {
       categoryId: 'lips',
       price: 1850,
       salePrice: null,
-      description: 'Long-wear velvet matte finish in a rich rosewood shade.',
+      description: 'Long-wear velvet matte finish — pick your shade.',
       image:
         'https://images.unsplash.com/photo-1586495777744-4413f21062fa?w=700&q=80',
       featured: true,
       inStock: true,
+      colors: [
+        { id: 'c1', name: 'Rosewood', hex: '#9B4B5A' },
+        { id: 'c2', name: 'Berry Kiss', hex: '#7A1F3D' },
+        { id: 'c3', name: 'Nude Blush', hex: '#C98B7A' },
+        { id: 'c4', name: 'Cherry Red', hex: '#B91C1C' },
+      ],
     },
     {
       id: 'p2',
@@ -42,6 +48,13 @@ const seedData = {
         'https://images.unsplash.com/photo-1631730486572-226d1f595b68?w=700&q=80',
       featured: true,
       inStock: true,
+      colors: [
+        { id: 'c1', name: 'Ivory', hex: '#F5E6D3' },
+        { id: 'c2', name: 'Beige', hex: '#E0C3A3' },
+        { id: 'c3', name: 'Sand', hex: '#C9A07A' },
+        { id: 'c4', name: 'Golden', hex: '#A87B52' },
+        { id: 'c5', name: 'Deep', hex: '#6B4226' },
+      ],
     },
     {
       id: 'p3',
@@ -54,6 +67,10 @@ const seedData = {
         'https://images.unsplash.com/photo-1583241800698-e8ab01830a07?w=700&q=80',
       featured: true,
       inStock: true,
+      colors: [
+        { id: 'c1', name: 'Jet Black', hex: '#111111' },
+        { id: 'c2', name: 'Brown', hex: '#4A2C1A' },
+      ],
     },
     {
       id: 'p4',
@@ -66,6 +83,7 @@ const seedData = {
         'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=700&q=80',
       featured: false,
       inStock: true,
+      colors: [],
     },
     {
       id: 'p5',
@@ -78,6 +96,7 @@ const seedData = {
         'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?w=700&q=80',
       featured: true,
       inStock: true,
+      colors: [],
     },
   ],
 }

@@ -38,6 +38,7 @@ const emptyProduct = {
   image: '',
   featured: false,
   inStock: true,
+  colors: [],
 }
 
 export default function Admin({ store, setStore, demo, navigate }) {
@@ -110,7 +111,12 @@ export default function Admin({ store, setStore, demo, navigate }) {
   const startNew = () =>
     setDraft({ ...emptyProduct, id: null, categoryId: store.categories[0]?.id || '' })
   const startEdit = (p) =>
-    setDraft({ ...p, salePrice: p.salePrice ?? '', price: String(p.price) })
+    setDraft({
+      ...p,
+      salePrice: p.salePrice ?? '',
+      price: String(p.price),
+      colors: Array.isArray(p.colors) ? p.colors.map((c) => ({ ...c })) : [],
+    })
 
   const saveDraft = async (e) => {
     e.preventDefault()
@@ -124,6 +130,13 @@ export default function Admin({ store, setStore, demo, navigate }) {
       image: draft.image,
       featured: !!draft.featured,
       inStock: !!draft.inStock,
+      colors: (draft.colors || [])
+        .filter((c) => c.name && c.name.trim())
+        .map((c) => ({
+          id: c.id || uid(),
+          name: c.name.trim(),
+          hex: c.hex || '#999999',
+        })),
     }
     const products = draft.id
       ? store.products.map((p) => (p.id === draft.id ? clean : p))
@@ -316,6 +329,66 @@ export default function Admin({ store, setStore, demo, navigate }) {
                   In stock
                 </label>
               </div>
+
+              <div className="colors-editor">
+                <div className="colors-editor-head">
+                  <strong>Color options</strong>
+                  <span className="hint">Optional — leave empty if product has no shades</span>
+                </div>
+                {(draft.colors || []).map((c, i) => (
+                  <div className="color-row" key={c.id || i}>
+                    <input
+                      type="color"
+                      value={c.hex || '#999999'}
+                      onChange={(e) => {
+                        const colors = [...draft.colors]
+                        colors[i] = { ...colors[i], hex: e.target.value }
+                        setDraft({ ...draft, colors })
+                      }}
+                      title="Shade"
+                    />
+                    <input
+                      type="text"
+                      value={c.name}
+                      placeholder="Shade name (e.g. Rosewood)"
+                      onChange={(e) => {
+                        const colors = [...draft.colors]
+                        colors[i] = { ...colors[i], name: e.target.value }
+                        setDraft({ ...draft, colors })
+                      }}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="btn-danger"
+                      onClick={() =>
+                        setDraft({
+                          ...draft,
+                          colors: draft.colors.filter((_, j) => j !== i),
+                        })
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() =>
+                    setDraft({
+                      ...draft,
+                      colors: [
+                        ...(draft.colors || []),
+                        { id: uid(), name: '', hex: '#c4567a' },
+                      ],
+                    })
+                  }
+                >
+                  + Add color
+                </button>
+              </div>
+
               <div className="form-row">
                 <button type="submit" className="btn-primary">
                   Save product
@@ -338,6 +411,7 @@ export default function Admin({ store, setStore, demo, navigate }) {
                     {p.salePrice ? ` → Rs. ${p.salePrice.toLocaleString()}` : ''}
                     {p.featured ? ' · ★ featured' : ''}
                     {!p.inStock ? ' · out of stock' : ''}
+                    {p.colors?.length ? ` · ${p.colors.length} colors` : ''}
                   </span>
                 </div>
                 <button className="btn-ghost" onClick={() => startEdit(p)}>

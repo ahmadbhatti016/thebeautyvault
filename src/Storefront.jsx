@@ -11,6 +11,10 @@ function WhatsAppIcon({ size = 22 }) {
   )
 }
 
+function cartKey(id, colorId) {
+  return `${id}__${colorId || 'default'}`
+}
+
 export default function Storefront({ store, navigate }) {
   const { settings, categories, products } = store
   const [activeCat, setActiveCat] = useState('all')
@@ -49,28 +53,39 @@ export default function Storefront({ store, navigate }) {
   const cartCount = cartItems.reduce((n, ci) => n + ci.qty, 0)
   const cartTotal = cartItems.reduce((n, ci) => n + priceOf(ci.product) * ci.qty, 0)
 
-  const addToCart = (p) => {
+  const addToCart = (p, { color, qty }) => {
+    const colorId = color?.id || null
+    const colorName = color?.name || null
+    const key = cartKey(p.id, colorId)
+    const amount = Math.max(1, Number(qty) || 1)
     setCart((prev) => {
-      const found = prev.find((ci) => ci.id === p.id)
-      if (found) return prev.map((ci) => (ci.id === p.id ? { ...ci, qty: ci.qty + 1 } : ci))
-      return [...prev, { id: p.id, qty: 1 }]
+      const found = prev.find((ci) => cartKey(ci.id, ci.colorId) === key)
+      if (found) {
+        return prev.map((ci) =>
+          cartKey(ci.id, ci.colorId) === key ? { ...ci, qty: ci.qty + amount } : ci
+        )
+      }
+      return [...prev, { id: p.id, qty: amount, colorId, colorName }]
     })
-    setToast(`${p.name} added to bag ✦`)
+    const shade = colorName ? ` (${colorName})` : ''
+    setToast(`${p.name}${shade} ×${amount} added ✦`)
   }
 
-  const changeQty = (id, delta) => {
+  const changeQty = (key, delta) => {
     setCart((prev) =>
       prev
-        .map((ci) => (ci.id === id ? { ...ci, qty: ci.qty + delta } : ci))
+        .map((ci) =>
+          cartKey(ci.id, ci.colorId) === key ? { ...ci, qty: ci.qty + delta } : ci
+        )
         .filter((ci) => ci.qty > 0)
     )
   }
 
   const orderMessage = () => {
-    const lines = cartItems.map(
-      (ci, i) =>
-        `${i + 1}. ${ci.product.name} x${ci.qty} — ${formatPrice(settings.currency, priceOf(ci.product) * ci.qty)}`
-    )
+    const lines = cartItems.map((ci, i) => {
+      const shade = ci.colorName ? ` — ${ci.colorName}` : ''
+      return `${i + 1}. ${ci.product.name}${shade} x${ci.qty} — ${formatPrice(settings.currency, priceOf(ci.product) * ci.qty)}`
+    })
     return [
       `✨ New Order — The Beauty Vault ✨`,
       '',
@@ -84,18 +99,10 @@ export default function Storefront({ store, navigate }) {
     ].join('\n')
   }
 
-  const singleOrderLink = (p) =>
-    buildWhatsAppLink(
-      settings.whatsapp,
-      `✨ Hi! I'd like to order from The Beauty Vault:\n\n${p.name} — ${formatPrice(settings.currency, priceOf(p))}\n\nName:\nAddress:\nPhone:`
-    )
-
   return (
     <div className="shop">
-      {/* Announcement */}
       {settings.announcement && <div className="announce">{settings.announcement}</div>}
 
-      {/* Header */}
       <header className="header">
         <div className="logo" onClick={() => navigate('/')}>
           <span className="logo-the">The</span> Beauty Vault
@@ -110,7 +117,6 @@ export default function Storefront({ store, navigate }) {
         </button>
       </header>
 
-      {/* Hero */}
       <section className="hero">
         <div className="hero-blob hero-blob-1" />
         <div className="hero-blob hero-blob-2" />
@@ -126,7 +132,6 @@ export default function Storefront({ store, navigate }) {
         </a>
       </section>
 
-      {/* Category ribbon */}
       <div className="ribbon">
         <div className="ribbon-track">
           {[...categories, ...categories, ...categories].map((c, i) => (
@@ -135,7 +140,6 @@ export default function Storefront({ store, navigate }) {
         </div>
       </div>
 
-      {/* Featured */}
       {featured.length > 0 && (
         <section className="section" id="featured">
           <p className="section-eyebrow">Loved the most</p>
@@ -148,14 +152,12 @@ export default function Storefront({ store, navigate }) {
                 settings={settings}
                 catName={catName}
                 addToCart={addToCart}
-                orderLink={singleOrderLink(p)}
               />
             ))}
           </div>
         </section>
       )}
 
-      {/* Shop all */}
       <section className="section" id="shop">
         <p className="section-eyebrow">Find your thing</p>
         <h2 className="section-title">Shop by category</h2>
@@ -187,14 +189,12 @@ export default function Storefront({ store, navigate }) {
                 settings={settings}
                 catName={catName}
                 addToCart={addToCart}
-                orderLink={singleOrderLink(p)}
               />
             ))}
           </div>
         )}
       </section>
 
-      {/* Story */}
       <section className="story" id="story">
         <h2 className="section-title">Beauty should feel like you.</h2>
         <p>
@@ -218,7 +218,6 @@ export default function Storefront({ store, navigate }) {
         </div>
       </section>
 
-      {/* Footer */}
       <footer className="footer">
         <div className="logo footer-logo">
           <span className="logo-the">The</span> Beauty Vault
@@ -240,7 +239,6 @@ export default function Storefront({ store, navigate }) {
         </p>
       </footer>
 
-      {/* Floating WhatsApp */}
       <a
         className="wa-float"
         href={
@@ -255,10 +253,8 @@ export default function Storefront({ store, navigate }) {
         <WhatsAppIcon size={28} />
       </a>
 
-      {/* Toast */}
       {toast && <div className="toast">{toast}</div>}
 
-      {/* Cart drawer */}
       {cartOpen && (
         <div className="drawer-backdrop" onClick={() => setCartOpen(false)}>
           <aside className="drawer" onClick={(e) => e.stopPropagation()}>
@@ -272,20 +268,26 @@ export default function Storefront({ store, navigate }) {
               <p className="empty-note">Your bag is empty.</p>
             ) : (
               <div className="drawer-items">
-                {cartItems.map((ci) => (
-                  <div className="drawer-item" key={ci.id}>
-                    <img src={ci.product.image} alt={ci.product.name} />
-                    <div className="drawer-item-info">
-                      <strong>{ci.product.name}</strong>
-                      <span>{formatPrice(settings.currency, priceOf(ci.product))}</span>
-                      <div className="qty">
-                        <button onClick={() => changeQty(ci.id, -1)}>−</button>
-                        <span>{ci.qty}</span>
-                        <button onClick={() => changeQty(ci.id, 1)}>+</button>
+                {cartItems.map((ci) => {
+                  const key = cartKey(ci.id, ci.colorId)
+                  return (
+                    <div className="drawer-item" key={key}>
+                      <img src={ci.product.image} alt={ci.product.name} />
+                      <div className="drawer-item-info">
+                        <strong>{ci.product.name}</strong>
+                        {ci.colorName && (
+                          <span className="cart-shade">Shade: {ci.colorName}</span>
+                        )}
+                        <span>{formatPrice(settings.currency, priceOf(ci.product))}</span>
+                        <div className="qty">
+                          <button onClick={() => changeQty(key, -1)}>−</button>
+                          <span>{ci.qty}</span>
+                          <button onClick={() => changeQty(key, 1)}>+</button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             )}
             <div className="drawer-foot">
@@ -313,8 +315,29 @@ export default function Storefront({ store, navigate }) {
   )
 }
 
-function ProductCard({ p, settings, catName, addToCart, orderLink }) {
+function ProductCard({ p, settings, catName, addToCart }) {
   const onSale = p.salePrice && p.salePrice < p.price
+  const colors = Array.isArray(p.colors) ? p.colors : []
+  const hasColors = colors.length > 0
+  const [colorId, setColorId] = useState(hasColors ? colors[0].id : null)
+  const [qty, setQty] = useState(1)
+
+  const selected = colors.find((c) => c.id === colorId) || colors[0] || null
+
+  const orderLink = () => {
+    const shade = selected ? `\nShade: ${selected.name}` : ''
+    return buildWhatsAppLink(
+      settings.whatsapp,
+      `✨ Hi! I'd like to order from The Beauty Vault:\n\n${p.name}${shade}\nQty: ${qty} — ${formatPrice(settings.currency, (onSale ? p.salePrice : p.price) * qty)}\n\nName:\nAddress:\nPhone:`
+    )
+  }
+
+  const handleAdd = () => {
+    if (hasColors && !selected) return
+    addToCart(p, { color: selected, qty })
+    setQty(1)
+  }
+
   return (
     <article className={p.inStock ? 'card' : 'card out'}>
       <div className="card-img">
@@ -330,17 +353,56 @@ function ProductCard({ p, settings, catName, addToCart, orderLink }) {
           {onSale && <s>{formatPrice(settings.currency, p.price)}</s>}
           <strong>{formatPrice(settings.currency, onSale ? p.salePrice : p.price)}</strong>
         </div>
+
+        {hasColors && (
+          <div className="shade-picker">
+            <span className="shade-label">
+              Shade: <em>{selected?.name}</em>
+            </span>
+            <div className="swatches">
+              {colors.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={c.id === selected?.id ? 'swatch active' : 'swatch'}
+                  style={{ background: c.hex }}
+                  title={c.name}
+                  aria-label={c.name}
+                  onClick={() => setColorId(c.id)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="card-qty">
+          <span>Qty</span>
+          <div className="qty">
+            <button
+              type="button"
+              disabled={!p.inStock || qty <= 1}
+              onClick={() => setQty((q) => Math.max(1, q - 1))}
+            >
+              −
+            </button>
+            <span>{qty}</span>
+            <button
+              type="button"
+              disabled={!p.inStock}
+              onClick={() => setQty((q) => q + 1)}
+            >
+              +
+            </button>
+          </div>
+        </div>
+
         <div className="card-actions">
-          <button
-            className="btn-add"
-            disabled={!p.inStock}
-            onClick={() => addToCart(p)}
-          >
+          <button className="btn-add" disabled={!p.inStock} onClick={handleAdd}>
             Add to bag
           </button>
           <a
             className={p.inStock ? 'btn-wa-sm' : 'btn-wa-sm disabled'}
-            href={orderLink}
+            href={orderLink()}
             target="_blank"
             rel="noreferrer"
             onClick={(e) => !p.inStock && e.preventDefault()}
