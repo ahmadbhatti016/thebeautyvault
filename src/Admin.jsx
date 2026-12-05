@@ -424,7 +424,7 @@ export default function Admin({ store, setStore, demo, navigate }) {
                 name="whatsapp"
                 required
                 defaultValue={store.settings.whatsapp}
-                placeholder="923001234567"
+                placeholder="923128681028"
               />
             </label>
             <label>

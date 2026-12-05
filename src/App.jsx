@@ -8,15 +8,24 @@ export default function App() {
   const [store, setStore] = useState(null)
   const [demo, setDemo] = useState(false)
 
-  useEffect(() => {
+  const loadStore = () => {
     fetchStore().then(({ data, demo }) => {
       setStore(data)
       setDemo(demo)
     })
+  }
+
+  useEffect(() => {
+    loadStore()
     const onPop = () => setPath(window.location.pathname)
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
+
+  // Re-fetch whenever we leave admin so WhatsApp number / products stay fresh
+  useEffect(() => {
+    if (!path.startsWith('/admin')) loadStore()
+  }, [path])
 
   const navigate = (to) => {
     window.history.pushState({}, '', to)

@@ -25,13 +25,32 @@ export const fallbackSeed = {
 
 export async function fetchStore() {
   try {
-    const res = await fetch('/api/store')
+    const res = await fetch('/api/store', { cache: 'no-store' })
     if (!res.ok) throw new Error('API error ' + res.status)
     const data = await res.json()
+    // Keep demo localStorage in sync so a later offline fallback isn't stale
+    localStorage.removeItem(LOCAL_KEY)
     return { data, demo: false }
   } catch {
     const local = localStorage.getItem(LOCAL_KEY)
-    return { data: local ? JSON.parse(local) : fallbackSeed, demo: true }
+    if (local) {
+      try {
+        const parsed = JSON.parse(local)
+        // Ensure WhatsApp always matches the latest default if still on placeholder
+        if (!parsed.settings) parsed.settings = { ...fallbackSeed.settings }
+        if (
+          !parsed.settings.whatsapp ||
+          parsed.settings.whatsapp === '923001234567'
+        ) {
+          parsed.settings.whatsapp = fallbackSeed.settings.whatsapp
+          localStorage.setItem(LOCAL_KEY, JSON.stringify(parsed))
+        }
+        return { data: parsed, demo: true }
+      } catch {
+        /* fall through */
+      }
+    }
+    return { data: fallbackSeed, demo: true }
   }
 }
 
